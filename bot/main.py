@@ -87,7 +87,10 @@ def api_request(
 
 
 def resolve_commit8() -> str:
-    """First 8 hex chars of git HEAD; fallback env RACE_COMMIT8; then zeros."""
+    """Env RACE_COMMIT8 wins (pins the submitted commit); else git HEAD; then zeros."""
+    env = os.environ.get("RACE_COMMIT8", "").strip()
+    if env:
+        return env[:8]
     try:
         out = subprocess.run(
             ["git", "rev-parse", "HEAD"],
