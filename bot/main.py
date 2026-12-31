@@ -51,6 +51,9 @@ ORDER_SPACING_SECONDS = 2.0
 EQUITY_FRACTION = 0.05      # qty = equity * 0.05 / price ...
 EQTY_CAP_FRACTION = 0.20    # ... capped by equity * 0.20 / price ...
 ORDER_CAP_FRACTION = 0.25   # ... and never beyond 25% of equity per order
+TARGET_24H_VOL = 0.03
+DAILY_LOSS_LIMIT = 0.03
+DEFAULT_VOL_SCALE = 0.75
 ASSET_SCAN_LIMIT = 60       # prediction events scanned per cycle (API-call budget)
 MAX_OPEN_POSITIONS = 20     # stop opening new positions beyond this many open
 
@@ -181,6 +184,80 @@ def get_equity(api_key: str) -> float:
     return float(acct.get("equity", "0"))
 
 
+def realized_24h_vol(
+    samples: list[dict[str, float]] | None, now: float
+) -> float | None:
+    """Root-sum-square of log returns across a complete trailing 24-hour series."""
+    if not samples or len(samples) < 2:
+        return None
+    cutoff = now - 24 * 60 * 60
+    prior: dict[str, float] | None = None
+    window: list[dict[str, float]] = []
+    for sample in samples:
+        if sample["timestamp"] <= cutoff:
+            prior = sample
+        else:
+            window.append(sample)
+    if prior is None or not window or window[-1]["timestamp"] < now - LOOP_SECONDS * 2:
+        return None
+    points = [prior, *window]
+    returns = []
+    for previous, current in zip(points, points[1:]):
+        if previous["price"] <= 0 or current["price"] <= 0:
+            return None
+        returns.append(math.log(current["price"] / previous["price"]))
+    return math.sqrt(sum(value * value for value in returns))
+
+
+def volatility_scale(
+    samples: list[dict[str, float]] | None, now: float
+) -> float:
+    vol = realized_24h_vol(samples, now)
+    if vol is None:
+        return DEFAULT_VOL_SCALE
+    if vol == 0:
+        return 1.0
+    return max(0.5, min(1.0, TARGET_24H_VOL / vol))
+
+
+def record_market_price(
+    state: dict[str, Any], market: dict[str, Any], now: float
+) -> list[dict[str, float]]:
+    histories = state.setdefault("market_price_history", {})
+    if not isinstance(histories, dict):
+        histories = state["market_price_history"] = {}
+    samples = histories.get(market["slug"])
+    if not isinstance(samples, list):
+        samples = histories[market["slug"]] = []
+    samples.append({"timestamp": now, "price": float(market["yes_price"])})
+    cutoff = now - 24 * 60 * 60
+    while len(samples) > 1 and samples[1].get("timestamp", now) < cutoff:
+        del samples[0]
+    return samples
+
+
+def update_daily_loss_latch(
+    state: dict[str, Any], equity: float, utc_day: str | None = None
+) -> bool:
+    day = utc_day or datetime.now(timezone.utc).date().isoformat()
+    if state.get("daily_loss_day") != day:
+        state["daily_loss_day"] = day
+        state["daily_equity_start"] = equity if equity > 0 else None
+        state["daily_loss_latched"] = False
+
+    start = state.get("daily_equity_start")
+    if start is None or float(start) <= 0:
+        if equity > 0:
+            state["daily_equity_start"] = equity
+            start = equity
+        else:
+            return False
+
+    if equity < float(start) * (1.0 - DAILY_LOSS_LIMIT):
+        state["daily_loss_latched"] = True
+    return bool(state.get("daily_loss_latched"))
+
+
 def place_order(api_key: str, symbol: str, qty: float, state: dict[str, Any], commit8: str) -> dict[str, Any] | None:
     """POST /v1/orders; try asset_class candidates, log which one the API accepts."""
     state["seq"] = int(state.get("seq", 0)) + 1
@@ -228,11 +305,17 @@ def cycle(api_key: str, state: dict[str, Any], commit8: str) -> None:
     equity = get_equity(api_key)
     markets = fetch_markets(api_key)
     now = datetime.now(timezone.utc)
+    now_ts = now.timestamp()
+    loss_latched = update_daily_loss_latch(state, equity, now.date().isoformat())
     positions: dict[str, Any] = state.setdefault("positions", {})
     orders_placed = 0
-    log(f"cycle: equity={equity:.2f} markets={len(markets)} open_positions={len(positions)}")
+    log(
+        f"cycle: equity={equity:.2f} markets={len(markets)} "
+        f"open_positions={len(positions)} daily_loss_latched={loss_latched}"
+    )
 
     for m in markets:
+        price_history = record_market_price(state, m, now_ts)
         if m["yes_symbol"] in positions or m["no_symbol"] in positions:
             continue  # one position per market
         if len(positions) >= MAX_OPEN_POSITIONS:
@@ -255,8 +338,12 @@ def cycle(api_key: str, state: dict[str, Any], commit8: str) -> None:
         if equity <= 0:
             log("equity <= 0, skipping")
             break
+        if loss_latched:
+            log(f"{symbol}: new position skipped, daily loss latch is active")
+            continue
         qty = min(equity * EQUITY_FRACTION / price, equity * EQTY_CAP_FRACTION / price)
         qty = min(qty, equity * ORDER_CAP_FRACTION / price)
+        qty *= volatility_scale(price_history, now_ts)
         qty = math.floor(qty * 100) / 100  # prediction instruments trade in 0.01 steps
         if qty < 5.0:  # prediction instruments have min_qty 5
             log(f"{symbol}: qty {qty:.4f} below min_qty 5, skipping")
@@ -302,6 +389,22 @@ def selftest() -> None:
     assert commit8, "commit8 must resolve"
     state = load_state()
     assert "seq" in state and "positions" in state, "state shape"
+    now = 24 * 60 * 60
+    quiet = [{"timestamp": i * 300, "price": 0.5} for i in range(289)]
+    assert volatility_scale(quiet, now) == 1.0, "zero-vol scale failed"
+    volatile = [
+        {"timestamp": i * 300, "price": 0.5 * (1.002 ** i)}
+        for i in range(289)
+    ]
+    assert 0.5 < volatility_scale(volatile, now) < 1.0, "volatility scale failed"
+    assert volatility_scale(None, now) == DEFAULT_VOL_SCALE, "missing-vol fallback failed"
+
+    risk: dict[str, Any] = {}
+    assert not update_daily_loss_latch(risk, 1000.0, "2026-01-01")
+    assert not update_daily_loss_latch(risk, 970.0, "2026-01-01")
+    assert update_daily_loss_latch(risk, 969.0, "2026-01-01")
+    assert update_daily_loss_latch(risk, 1000.0, "2026-01-01")
+    assert not update_daily_loss_latch(risk, 1000.0, "2026-01-02")
     try:
         equity = get_equity(api_key)
         markets = fetch_markets(api_key)
