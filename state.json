@@ -1,0 +1,82 @@
+{
+  "seq": 56,
+  "positions": {
+    "WILL_THE_FED_INCREASE_INTEREST_RATES_BY_F5594735_YES.POLYMARKET": {
+      "side": "yes",
+      "slug": "will-the-fed-increase-interest-rates-by-25-bps-after-the-january-2027-meeting",
+      "name": "Will the Fed increase interest rates by 25 bps after the January 2027 meeting?",
+      "yes_price_at_entry": 0.895,
+      "qty": 5586.59,
+      "est_price": 0.895,
+      "order_id": "ord_lvumf6sxuqpvtwm7ebd3ctc5na",
+      "client_order_id": "mf1.809b617f.50",
+      "opened_at": "2026-12-31T13:47:50.501161+00:00"
+    },
+    "WILL_THERE_BE_NO_CHANGE_IN_FED_INTEREST_R_39EF5E63_NO.POLYMARKET": {
+      "side": "no",
+      "slug": "will-there-be-no-change-in-fed-interest-rates-after-the-january-2027-meeting",
+      "name": "Will there be no change in Fed interest rates after the January 2027 meeting?",
+      "yes_price_at_entry": 0.095,
+      "qty": 5524.86,
+      "est_price": 0.905,
+      "order_id": "ord_zuezpyixilc2hzlheebhrs24ae",
+      "client_order_id": "mf1.809b617f.51",
+      "opened_at": "2026-12-31T13:47:52.869266+00:00"
+    },
+    "WILL_TRUMP_VETO_THE_CHIP_EXPORT_BILL_NO.POLYMARKET": {
+      "side": "no",
+      "slug": "will-trump-veto-the-chip-export-bill",
+      "name": "Will Trump veto the chip export bill?",
+      "yes_price_at_entry": 0.054,
+      "qty": 5285.41,
+      "est_price": 0.946,
+      "order_id": "ord_tmzhf2gwbsxqagf53gzwe2v5j4",
+      "client_order_id": "mf1.809b617f.52",
+      "opened_at": "2026-12-31T13:47:55.157343+00:00"
+    },
+    "CUBAN_REGIME_FALLS_BY_JANUARY_31_2027_NO.POLYMARKET": {
+      "side": "no",
+      "slug": "cuban-regime-falls-by-january-31-2027",
+      "name": "Cuban regime falls by January 31, 2027?",
+      "yes_price_at_entry": 0.0405,
+      "qty": 5211.04,
+      "est_price": 0.9595,
+      "order_id": "ord_g45hjcy4qgqb5ofwefrwgskova",
+      "client_order_id": "mf1.809b617f.53",
+      "opened_at": "2026-12-31T13:47:57.546873+00:00"
+    },
+    "WILL_FRANOIS_HOLLANDE_WIN_THE_2027_FRENCH_94F810A0_NO.POLYMARKET": {
+      "side": "no",
+      "slug": "will-franois-hollande-win-the-2027-french-presidential-election",
+      "name": "Will Fran\u00e7ois Hollande win the 2027 French presidential election?",
+      "yes_price_at_entry": 0.057,
+      "qty": 5302.22,
+      "est_price": 0.943,
+      "order_id": "ord_fkdtgirkr37uf3pxdib6zywyjm",
+      "client_order_id": "mf1.809b617f.54",
+      "opened_at": "2026-12-31T13:47:59.841060+00:00"
+    },
+    "ELON_MUSK_OF_TWEETS_DECEMBER_25_JANUARY_1_BCF5F37C_NO.POLYMARKET": {
+      "side": "no",
+      "slug": "elon-musk-of-tweets-december-25-january-1-2027-220-239",
+      "name": "Will Elon Musk post 220-239 tweets from December 25 to January 1, 2027?",
+      "yes_price_at_entry": 0.0055,
+      "qty": 5027.65,
+      "est_price": 0.9945,
+      "order_id": "ord_56vnlynl4uk5ps2joe4zmd6zsu",
+      "client_order_id": "mf1.809b617f.55",
+      "opened_at": "2026-12-31T13:48:02.167284+00:00"
+    },
+    "WILL_JOHN_MCENTEE_WIN_THE_2028_US_PRESIDE_F36E234B_NO.POLYMARKET": {
+      "side": "no",
+      "slug": "will-john-mcentee-win-the-2028-us-presidential-election",
+      "name": "Will John McEntee win the 2028 US Presidential Election?",
+      "yes_price_at_entry": 0.039,
+      "qty": 5202.91,
+      "est_price": 0.961,
+      "order_id": "ord_bcq2ah7xydduasa4j4vaqqfnwa",
+      "client_order_id": "mf1.809b617f.56",
+      "opened_at": "2026-12-31T13:48:04.455432+00:00"
+    }
+  }
+}
